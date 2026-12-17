@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- AI concierge calls go through `src/lib/concierge.server.ts` (AI Gateway SDK, structured output); the browser only calls the server function. Why: keeps prompts and the key on the server.
+- Quote requests are written to `quote_requests` from a server function with the admin client; the table has no visitor access. Why: submissions hold personal contact details.
+- Trip summary rules live in `src/lib/trip.ts` as pure functions with tests in `src/test`. Why: the summary is shown in the chat panel, the cart and the quote request.
