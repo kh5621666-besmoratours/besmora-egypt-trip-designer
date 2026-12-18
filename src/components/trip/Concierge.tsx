@@ -93,7 +93,9 @@ export function Concierge({ t, selectionsText, summary, onDetails }: Props) {
               </Bubble>
             ),
           )}
-          {mutation.isPending && <p className="ps-10 text-xs text-muted-foreground">{t.thinking}</p>}
+          {mutation.isPending && (
+            <p className="ps-10 text-xs text-muted-foreground">{t.thinking}</p>
+          )}
           {error && (
             <p role="alert" className="ps-10 text-xs text-destructive">
               {error}
@@ -139,7 +141,15 @@ export function Concierge({ t, selectionsText, summary, onDetails }: Props) {
   );
 }
 
-function Bubble({ name, bot, children }: { name: string; bot?: boolean; children: React.ReactNode }) {
+function Bubble({
+  name,
+  bot,
+  children,
+}: {
+  name: string;
+  bot?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex gap-2">
       <div
@@ -150,7 +160,9 @@ function Bubble({ name, bot, children }: { name: string; bot?: boolean; children
       >
         {bot ? <Headset className="size-4" /> : name.charAt(0)}
       </div>
-      <div className={`min-w-0 rounded-lg px-3 py-2 text-sm ${bot ? "bg-cream border border-border" : "bg-muted"}`}>
+      <div
+        className={`min-w-0 rounded-lg px-3 py-2 text-sm ${bot ? "bg-cream border border-border" : "bg-muted"}`}
+      >
         <p className="text-xs font-bold">{name}</p>
         <div className="break-words">{children}</div>
       </div>

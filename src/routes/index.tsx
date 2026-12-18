@@ -6,6 +6,10 @@ const description =
   "Build a private, flight-based Egypt journey: choose flights and a Nile cruise, add day trips, set dates and guests, and request a custom quote.";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { tour?: string } => {
+    const tour = search["tour"];
+    return typeof tour === "string" ? { tour } : {};
+  },
   head: () => ({
     meta: [
       { title },
@@ -20,5 +24,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  return <TripDesigner />;
+  const { tour } = Route.useSearch();
+  return <TripDesigner {...(tour ? { bookedTour: tour } : {})} />;
 }

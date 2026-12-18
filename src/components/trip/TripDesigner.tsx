@@ -1,10 +1,17 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { CalendarDays, ChevronDown, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
   ADDONS,
@@ -18,7 +25,9 @@ import {
   type DestinationId,
 } from "@/lib/trip";
 import { DICTS, type Lang } from "@/lib/i18n";
+import { CARD_TOUR, TOURS, plannerSelectionForTour } from "@/lib/tours";
 import { TopBar } from "./TopBar";
+import { TourCard } from "./TourCard";
 import { Concierge } from "./Concierge";
 import { QuoteDialog } from "./QuoteDialog";
 import logo from "@/assets/logo.png.asset.json";
@@ -57,21 +66,51 @@ function SwitchMark({ on }: { on: boolean }) {
         on ? "bg-gold" : "bg-navy/50",
       )}
     >
-      <span className={cn("size-2.5 rounded-full bg-cream transition-transform", on && "translate-x-3")} />
+      <span
+        className={cn("size-2.5 rounded-full bg-cream transition-transform", on && "translate-x-3")}
+      />
     </span>
   );
 }
 
-export function TripDesigner() {
+function DetailsLink({ id, label }: { id: DestinationId | AddonId; label: string }) {
+  const slug = CARD_TOUR[id];
+  if (!slug) return null;
+  return (
+    <Link
+      to="/tours/$slug"
+      params={{ slug }}
+      className="mt-1 inline-block text-[11px] font-bold text-gold-deep underline underline-offset-2 sm:text-sm"
+    >
+      {label}
+    </Link>
+  );
+}
+
+export function TripDesigner({ bookedTour }: { bookedTour?: string }) {
+  const booked = plannerSelectionForTour(bookedTour);
   const [lang, setLang] = useState<Lang>("en");
-  const [destinationId, setDestinationId] = useState<DestinationId | null>(null);
-  const [addonIds, setAddonIds] = useState<AddonId[]>([]);
+  const [destinationId, setDestinationId] = useState<DestinationId | null>(
+    booked?.destinationId ?? null,
+  );
+  const [addonIds, setAddonIds] = useState<AddonId[]>(booked?.addonIds ?? []);
   const [date, setDate] = useState<Date | undefined>(undefined);
   const [dateOpen, setDateOpen] = useState(false);
   const [adults, setAdults] = useState<number | null>(null);
   const [children, setChildren] = useState<number | null>(null);
   const [chat, setChat] = useState<ChatDetails>(EMPTY_CHAT_DETAILS);
   const [quoteOpen, setQuoteOpen] = useState(false);
+
+  // Arriving from a tour page's "Book This Tour": apply its selection and show it.
+  useEffect(() => {
+    const sel = plannerSelectionForTour(bookedTour);
+    if (!sel) return;
+    if (sel.destinationId) setDestinationId(sel.destinationId);
+    if (sel.addonIds.length) setAddonIds((prev) => [...new Set([...prev, ...sel.addonIds])]);
+    document
+      .getElementById(sel.destinationId ? "step-1" : "step-2")
+      ?.scrollIntoView({ block: "center" });
+  }, [bookedTour]);
 
   const t = DICTS[lang];
   const dateLabel = date ? format(date, "PPP") : null;
@@ -116,7 +155,12 @@ export function TripDesigner() {
 
       <main className="relative">
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[26rem] overflow-hidden">
-          <img src={temple.url} alt="" fetchPriority="high" className="size-full object-cover opacity-30" />
+          <img
+            src={temple.url}
+            alt=""
+            fetchPriority="high"
+            className="size-full object-cover opacity-30"
+          />
           <div className="absolute inset-0 bg-linear-to-b from-cream/40 via-cream/60 to-cream" />
         </div>
 
@@ -134,101 +178,115 @@ export function TripDesigner() {
 
           <div className="space-y-3 rounded-2xl border border-gold bg-cream/90 p-2.5 shadow-card sm:space-y-4 sm:p-4">
             <div className="px-2 pt-1 text-center">
-              <h1 className="font-display text-[19px] leading-tight font-bold sm:text-4xl">{t.heroTitle}</h1>
-              <p className="mx-auto mt-1 max-w-md text-[15px] leading-snug font-medium sm:text-lg">{t.heroSub}</p>
+              <h1 className="font-display text-[19px] leading-tight font-bold sm:text-4xl">
+                {t.heroTitle}
+              </h1>
+              <p className="mx-auto mt-1 max-w-md text-[15px] leading-snug font-medium sm:text-lg">
+                {t.heroSub}
+              </p>
             </div>
 
-            <div id="step-1">
+            <div id="step-1" className="scroll-mt-4">
               <Step title={t.step1}>
-                <div role="radiogroup" aria-label={t.step1} className="grid grid-cols-3 gap-2 sm:gap-4">
+                <div
+                  role="radiogroup"
+                  aria-label={t.step1}
+                  className="grid grid-cols-3 gap-2 sm:gap-4"
+                >
                   {DESTINATIONS.map((d) => {
                     const on = destinationId === d.id;
                     const photo = PHOTOS[d.id];
                     return (
-                      <button
-                        key={d.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => setDestinationId(d.id)}
-                        className="group self-start rounded-lg text-start outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <span
-                          className={cn(
-                            "relative block overflow-hidden rounded-md border-2 transition-colors",
-                            on ? "border-gold" : "border-transparent",
-                          )}
+                      <div key={d.id} className="self-start">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => setDestinationId(d.id)}
+                          className="group block w-full rounded-lg text-start outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <img
-                            src={photo.url}
-                            alt={photo.alt}
-                            loading="lazy"
-                            className="aspect-[3/2] w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
-                          <SwitchMark on={on} />
-                        </span>
-                        <span className="mt-1.5 flex items-start justify-between gap-1 text-[11px] leading-tight sm:text-sm">
-                          <span dir="ltr">
-                            <span className="font-medium">{d.title}</span> <span>{d.detail}</span>
-                          </span>
                           <span
-                            aria-hidden="true"
-                            className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border border-navy sm:size-4"
+                            className={cn(
+                              "relative block overflow-hidden rounded-md border-2 transition-colors",
+                              on ? "border-gold" : "border-transparent",
+                            )}
                           >
-                            {on && <span className="size-2 rounded-full bg-gold-deep" />}
+                            <img
+                              src={photo.url}
+                              alt={photo.alt}
+                              loading="lazy"
+                              className="aspect-[3/2] w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            <SwitchMark on={on} />
                           </span>
-                        </span>
-                      </button>
+                          <span className="mt-1.5 flex items-start justify-between gap-1 text-[11px] leading-tight sm:text-sm">
+                            <span dir="ltr">
+                              <span className="font-medium">{d.title}</span> <span>{d.detail}</span>
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border border-navy sm:size-4"
+                            >
+                              {on && <span className="size-2 rounded-full bg-gold-deep" />}
+                            </span>
+                          </span>
+                        </button>
+                        <DetailsLink id={d.id} label={t.viewDetails} />
+                      </div>
                     );
                   })}
                 </div>
               </Step>
             </div>
 
-            <Step title={t.step2}>
-              <div className="grid grid-cols-2 gap-2 sm:gap-4">
-                {ADDONS.map((a) => {
-                  const on = addonIds.includes(a.id);
-                  const photo = PHOTOS[a.id];
-                  return (
-                    <button
-                      key={a.id}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={on}
-                      onClick={() => toggleAddon(a.id)}
-                      className="group self-start rounded-lg text-start outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <span
-                        className={cn(
-                          "block overflow-hidden rounded-md border-2 transition-colors",
-                          on ? "border-gold" : "border-transparent",
-                        )}
-                      >
-                        <img
-                          src={photo.url}
-                          alt={photo.alt}
-                          loading="lazy"
-                          className="aspect-[5/2] w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      </span>
-                      <span className="mt-1.5 flex items-center gap-2 text-[13px] font-medium sm:text-base">
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-navy sm:size-5",
-                            on && "bg-navy text-gold",
-                          )}
+            <div id="step-2">
+              <Step title={t.step2}>
+                <div className="grid grid-cols-2 gap-2 sm:gap-4">
+                  {ADDONS.map((a) => {
+                    const on = addonIds.includes(a.id);
+                    const photo = PHOTOS[a.id];
+                    return (
+                      <div key={a.id} className="self-start">
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          onClick={() => toggleAddon(a.id)}
+                          className="group block w-full rounded-lg text-start outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          {on && <Check className="size-3 sm:size-4" strokeWidth={3} />}
-                        </span>
-                        <span dir="ltr">{a.title}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </Step>
+                          <span
+                            className={cn(
+                              "block overflow-hidden rounded-md border-2 transition-colors",
+                              on ? "border-gold" : "border-transparent",
+                            )}
+                          >
+                            <img
+                              src={photo.url}
+                              alt={photo.alt}
+                              loading="lazy"
+                              className="aspect-[5/2] w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          </span>
+                          <span className="mt-1.5 flex items-center gap-2 text-[13px] font-medium sm:text-base">
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-navy sm:size-5",
+                                on && "bg-navy text-gold",
+                              )}
+                            >
+                              {on && <Check className="size-3 sm:size-4" strokeWidth={3} />}
+                            </span>
+                            <span dir="ltr">{a.title}</span>
+                          </span>
+                        </button>
+                        <DetailsLink id={a.id} label={t.viewDetails} />
+                      </div>
+                    );
+                  })}
+                </div>
+              </Step>
+            </div>
 
             <Step title={t.step3}>
               <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,0.95fr)_minmax(0,1.1fr)] gap-1.5 sm:gap-2">
@@ -257,8 +315,14 @@ export function TripDesigner() {
                   </PopoverContent>
                 </Popover>
 
-                <Select value={adults === null ? "" : String(adults)} onValueChange={(v) => setAdults(Number(v))}>
-                  <SelectTrigger aria-label={t.adults} className="h-10 border-input bg-card px-2 sm:px-3">
+                <Select
+                  value={adults === null ? "" : String(adults)}
+                  onValueChange={(v) => setAdults(Number(v))}
+                >
+                  <SelectTrigger
+                    aria-label={t.adults}
+                    className="h-10 border-input bg-card px-2 sm:px-3"
+                  >
                     <SelectValue placeholder={t.adults} />
                   </SelectTrigger>
                   <SelectContent>
@@ -270,8 +334,14 @@ export function TripDesigner() {
                   </SelectContent>
                 </Select>
 
-                <Select value={children === null ? "" : String(children)} onValueChange={(v) => setChildren(Number(v))}>
-                  <SelectTrigger aria-label={t.children} className="h-10 border-input bg-card px-2 sm:px-3">
+                <Select
+                  value={children === null ? "" : String(children)}
+                  onValueChange={(v) => setChildren(Number(v))}
+                >
+                  <SelectTrigger
+                    aria-label={t.children}
+                    className="h-10 border-input bg-card px-2 sm:px-3"
+                  >
                     <SelectValue placeholder={t.children} />
                   </SelectTrigger>
                   <SelectContent>
@@ -286,7 +356,12 @@ export function TripDesigner() {
             </Step>
 
             <Step title={t.step4}>
-              <Concierge t={t} selectionsText={selectionsText} summary={summary} onDetails={setChat} />
+              <Concierge
+                t={t}
+                selectionsText={selectionsText}
+                summary={summary}
+                onDetails={setChat}
+              />
             </Step>
           </div>
 
@@ -300,6 +375,20 @@ export function TripDesigner() {
             </button>
             <p className="mt-2 text-xs font-medium sm:text-sm">{t.swift}</p>
           </div>
+
+          <section aria-labelledby="tours-heading" className="mt-10">
+            <h2
+              id="tours-heading"
+              className="text-center font-display text-xl font-bold sm:text-3xl"
+            >
+              {t.toursTitle}
+            </h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4" dir="ltr">
+              {TOURS.map((tour) => (
+                <TourCard key={tour.slug} tour={tour} />
+              ))}
+            </div>
+          </section>
         </div>
       </main>
 

@@ -65,6 +65,10 @@ const en = {
   reference: "Reference",
   close: "Close",
   failed: "We couldn't send your request. Please try again.",
+  viewDetails: "View details",
+  toursMenu: "Tours",
+  tripDesigner: "Trip Designer",
+  toursTitle: "EXPLORE OUR TOURS",
 };
 
 export type Dict = typeof en;
@@ -128,6 +132,10 @@ const es: Dict = {
   reference: "Referencia",
   close: "Cerrar",
   failed: "No pudimos enviar su solicitud. Inténtelo de nuevo.",
+  viewDetails: "Ver detalles",
+  toursMenu: "Tours",
+  tripDesigner: "Diseñador de viajes",
+  toursTitle: "EXPLORE NUESTROS TOURS",
 };
 
 const ar: Dict = {
@@ -189,6 +197,10 @@ const ar: Dict = {
   reference: "المرجع",
   close: "إغلاق",
   failed: "تعذّر إرسال طلبك. حاول مرة أخرى.",
+  viewDetails: "عرض التفاصيل",
+  toursMenu: "الجولات",
+  tripDesigner: "مصمم الرحلات",
+  toursTitle: "استكشف جولاتنا",
 };
 
 export const DICTS: Record<Lang, Dict> = { en, es, ar };

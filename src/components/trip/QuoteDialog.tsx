@@ -2,7 +2,14 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CircleCheck } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -105,22 +112,56 @@ export function QuoteDialog({ open, onOpenChange, t, payload, summary }: Props) 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="q-name">{t.name}</Label>
-                <Input id="q-name" required maxLength={100} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                <Input
+                  id="q-name"
+                  required
+                  maxLength={100}
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="q-email">{t.email}</Label>
-                <Input id="q-email" type="email" required maxLength={255} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input
+                  id="q-email"
+                  type="email"
+                  required
+                  maxLength={255}
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="q-phone">{t.phone}</Label>
-                <Input id="q-phone" type="tel" maxLength={40} autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <Input
+                  id="q-phone"
+                  type="tel"
+                  maxLength={40}
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="q-notes">{t.notes}</Label>
-                <Textarea id="q-notes" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                <Textarea
+                  id="q-notes"
+                  rows={2}
+                  maxLength={1000}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
               </div>
               <div className="hidden" aria-hidden="true">
-                <input tabIndex={-1} autoComplete="off" name="company_website" value={trap} onChange={(e) => setTrap(e.target.value)} />
+                <input
+                  tabIndex={-1}
+                  autoComplete="off"
+                  name="company_website"
+                  value={trap}
+                  onChange={(e) => setTrap(e.target.value)}
+                />
               </div>
             </div>
             {failed && (
