@@ -14,6 +14,110 @@ export type Database = {
   }
   public: {
     Tables: {
+      invoices: {
+        Row: {
+          adults: number
+          chat_details: NonNullable<Json>
+          children: number
+          created_at: string
+          email: string
+          id: string
+          infants: number
+          items: NonNullable<Json>
+          language: string
+          name: string
+          notes: string | null
+          number: string
+          payment_method: string
+          phone: string | null
+          status: string
+          total: number | null
+          travel_date: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          adults?: number
+          chat_details?: NonNullable<Json>
+          children?: number
+          created_at?: string
+          email: string
+          id?: string
+          infants?: number
+          items?: NonNullable<Json>
+          language?: string
+          name: string
+          notes?: string | null
+          number?: string
+          payment_method?: string
+          phone?: string | null
+          status?: string
+          total?: number | null
+          travel_date?: string | null
+        }
+        Update: {
+          adults?: number
+          chat_details?: NonNullable<Json>
+          children?: number
+          created_at?: string
+          email?: string
+          id?: string
+          infants?: number
+          items?: NonNullable<Json>
+          language?: string
+          name?: string
+          notes?: string | null
+          number?: string
+          payment_method?: string
+          phone?: string | null
+          status?: string
+          total?: number | null
+          travel_date?: string | null
+        }
+        Relationships: []
+      }
+      leads: {
+        Row: {
+          created_at: string
+          email: string | null
+          follow_up_notes: string
+          id: string
+          interest: string | null
+          language: string | null
+          name: string | null
+          phone: string | null
+          session_id: string
+          source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          follow_up_notes?: string
+          id?: string
+          interest?: string | null
+          language?: string | null
+          name?: string | null
+          phone?: string | null
+          session_id: string
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          follow_up_notes?: string
+          id?: string
+          interest?: string | null
+          language?: string | null
+          name?: string | null
+          phone?: string | null
+          session_id?: string
+          source?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       quote_requests: {
         Row: {
           addons: string[]
@@ -60,6 +164,68 @@ export type Database = {
           notes?: string | null
           phone?: string | null
           travel_date?: string | null
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
+      tours: {
+        Row: {
+          adult_price: number
+          child_price: number | null
+          excluded: string[] | null
+          gallery: string[]
+          included: string[] | null
+          infant_price: number | null
+          itinerary: Json | null
+          overview: string[] | null
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          adult_price: number
+          child_price?: number | null
+          excluded?: string[] | null
+          gallery?: string[]
+          included?: string[] | null
+          infant_price?: number | null
+          itinerary?: Json | null
+          overview?: string[] | null
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          adult_price?: number
+          child_price?: number | null
+          excluded?: string[] | null
+          gallery?: string[]
+          included?: string[] | null
+          infant_price?: number | null
+          itinerary?: Json | null
+          overview?: string[] | null
+          slug?: string
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: []
       }
