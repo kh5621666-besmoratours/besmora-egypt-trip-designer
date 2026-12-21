@@ -1,22 +1,15 @@
 export type DestinationId = "sharm" | "hurghada" | "nile";
 export type AddonId = "alexandria" | "fayoum";
 
-export interface TripOption<Id extends string> {
-  id: Id;
-  title: string;
-  detail: string;
-  places: string[];
-}
-
-export const DESTINATIONS: TripOption<DestinationId>[] = [
-  { id: "sharm", title: "Sharm El Sheikh to Cairo", detail: "(Flight)", places: ["Sharm El Sheikh", "Cairo"] },
-  { id: "hurghada", title: "Hurghada to Cairo", detail: "(Flight)", places: ["Hurghada", "Cairo"] },
-  { id: "nile", title: "4-Day Nile Cruise", detail: "(Luxor & Aswan Flight)", places: ["Luxor", "Aswan"] },
+export const DESTINATIONS: { id: DestinationId; places: string[] }[] = [
+  { id: "sharm", places: ["Sharm El Sheikh", "Cairo"] },
+  { id: "hurghada", places: ["Hurghada", "Cairo"] },
+  { id: "nile", places: ["Aswan", "Luxor"] },
 ];
 
-export const ADDONS: TripOption<AddonId>[] = [
-  { id: "alexandria", title: "Alexandria Day Trip", detail: "", places: ["Alexandria"] },
-  { id: "fayoum", title: "Fayoum Oasis Day Trip", detail: "", places: ["Fayoum Oasis"] },
+export const ADDONS: { id: AddonId; places: string[] }[] = [
+  { id: "alexandria", places: ["Alexandria"] },
+  { id: "fayoum", places: ["Fayoum Oasis"] },
 ];
 
 export interface TripSelections {
@@ -26,6 +19,7 @@ export interface TripSelections {
   dateLabel: string | null;
   adults: number | null;
   children: number | null;
+  infants: number | null;
 }
 
 /** Details the concierge picked up from the conversation. */
@@ -39,28 +33,18 @@ export interface ChatDetails {
 export const EMPTY_CHAT_DETAILS: ChatDetails = { dates: "", guests: "", destinations: [], preferences: [] };
 
 export interface GuestLabels {
-  adult: string;
   adults: string;
-  child: string;
   children: string;
+  infants: string;
 }
 
-const EN_GUESTS: GuestLabels = { adult: "adult", adults: "adults", child: "child", children: "children" };
+const EN_GUESTS: GuestLabels = { adults: "Adults", children: "Children", infants: "Infants" };
 
 export interface TripSummary {
   dates: string;
   guests: string;
   destinations: string[];
   preferences: string[];
-}
-
-export function destinationLabel(id: DestinationId | null): string {
-  const d = DESTINATIONS.find((x) => x.id === id);
-  return d ? `${d.title} ${d.detail}`.trim() : "";
-}
-
-export function addonLabels(ids: AddonId[]): string[] {
-  return ADDONS.filter((a) => ids.includes(a.id)).map((a) => a.title);
 }
 
 /**
@@ -72,14 +56,10 @@ export function buildTripSummary(
   chat: ChatDetails,
   labels: GuestLabels = EN_GUESTS,
 ): TripSummary {
-  let guests = chat.guests;
-  if (sel.adults !== null || (sel.children !== null && sel.children > 0)) {
-    const parts: string[] = [];
-    if (sel.adults !== null) parts.push(`${sel.adults} ${sel.adults === 1 ? labels.adult : labels.adults}`);
-    if (sel.children !== null && sel.children > 0)
-      parts.push(`${sel.children} ${sel.children === 1 ? labels.child : labels.children}`);
-    guests = parts.join(", ");
-  }
+  const parts: string[] = [];
+  if (sel.adults !== null) parts.push(`${sel.adults} ${labels.adults}`);
+  if (sel.children) parts.push(`${sel.children} ${labels.children}`);
+  if (sel.infants) parts.push(`${sel.infants} ${labels.infants}`);
 
   const places: string[] = [];
   const add = (p: string) => {
@@ -92,7 +72,7 @@ export function buildTripSummary(
 
   return {
     dates: sel.dateLabel ?? chat.dates,
-    guests,
+    guests: parts.length ? parts.join(", ") : chat.guests,
     destinations: places,
     preferences: chat.preferences.map((p) => p.trim()).filter(Boolean),
   };

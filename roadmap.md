@@ -11,3 +11,4 @@
 - [ ] Legal pages + navy footer (Facebook, Instagram, Tripadvisor)
 - [ ] Concierge upgraded to sales agent (waits on AI credits to test)
 - [ ] Emails to info@besmoratours.com, kh5621666@gmail.com and the client (waits on a verified email domain)
+- [ ] Final review: broken links, booking flow end to end, phone layout
