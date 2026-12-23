@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { askConcierge } from "./concierge.server";
+import { handleConcierge } from "./concierge.server";
+import { LANG_IDS } from "./i18n";
 
 const input = z.object({
   messages: z
@@ -8,8 +9,10 @@ const input = z.object({
     .min(1)
     .max(40),
   selections: z.string().max(600),
+  sessionId: z.string().uuid(),
+  language: z.enum(LANG_IDS),
 });
 
 export const sendConciergeMessage = createServerFn({ method: "POST" })
   .inputValidator((d) => input.parse(d))
-  .handler(async ({ data }) => askConcierge(data.messages, data.selections));
+  .handler(async ({ data }) => handleConcierge(data));
