@@ -5,7 +5,8 @@ import ReactMarkdown from "react-markdown";
 import { Headset, Send } from "lucide-react";
 import { sendConciergeMessage } from "@/lib/concierge.functions";
 import type { ChatDetails, TripSummary } from "@/lib/trip";
-import type { Dict } from "@/lib/i18n";
+import { useLang } from "@/components/LangProvider";
+import { getSessionId } from "@/lib/session";
 
 interface Turn {
   role: "user" | "assistant";
@@ -13,19 +14,13 @@ interface Turn {
 }
 
 interface Props {
-  t: Dict;
   selectionsText: string;
   summary: TripSummary;
   onDetails: (d: ChatDetails) => void;
 }
 
-const ERRORS = {
-  credits: "The concierge is unavailable right now because the AI credits have run out.",
-  busy: "The concierge is very busy right now. Please try again in a moment.",
-  failed: "The concierge could not answer. Please try again.",
-};
-
-export function Concierge({ t, selectionsText, summary, onDetails }: Props) {
+export function Concierge({ selectionsText, summary, onDetails }: Props) {
+  const { t, lang } = useLang();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -33,16 +28,16 @@ export function Concierge({ t, selectionsText, summary, onDetails }: Props) {
   const send = useServerFn(sendConciergeMessage);
 
   const mutation = useMutation({
-    mutationFn: (messages: Turn[]) => send({ data: { messages, selections: selectionsText } }),
+    mutationFn: (messages: Turn[]) => send({ data: { messages, selections: selectionsText, sessionId: getSessionId(), language: lang } }),
     onSuccess: (res) => {
       if (res.ok) {
         setTurns((prev) => [...prev, { role: "assistant", content: res.reply }]);
         onDetails(res.details);
       } else {
-        setError(ERRORS[res.error]);
+        setError(t.chatError);
       }
     },
-    onError: () => setError(ERRORS.failed),
+    onError: () => setError(t.chatError),
   });
 
   useEffect(() => {
@@ -132,7 +127,7 @@ export function Concierge({ t, selectionsText, summary, onDetails }: Props) {
           {rows.map(([k, v]) => (
             <div key={k}>
               <dt className="inline font-bold">{k}: </dt>
-              <dd className="inline">{v ? `[${v}]` : t.sEmpty}</dd>
+              <dd className="inline">{v ? `[${v}]` : "—"}</dd>
             </div>
           ))}
         </dl>

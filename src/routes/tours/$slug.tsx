@@ -1,42 +1,33 @@
-import { useState } from "react";
-import {
-  createFileRoute,
-  Link,
-  notFound,
-  useRouter,
-  type ErrorComponentProps,
-} from "@tanstack/react-router";
-import { ArrowLeft, Check, Clock, MapPin, Plane, Car, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { createFileRoute, Link, notFound, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft, Check, Clock, MapPin, Pause, Plane, Play, Car, Ship, X } from "lucide-react";
 import { TopBar } from "@/components/trip/TopBar";
+import { Gallery, useAutoplay } from "@/components/trip/Gallery";
 import { QuoteDialog } from "@/components/trip/QuoteDialog";
-import { DICTS } from "@/lib/i18n";
-import { EMPTY_CHAT_DETAILS } from "@/lib/trip";
-import { TOUR_PHOTO_URL } from "@/lib/tour-photos";
-import { findTour, plannerSelectionForTour } from "@/lib/tours";
+import { useLang } from "@/components/LangProvider";
+import { catalogQuery } from "@/lib/catalog";
+import { formatUsd } from "@/lib/pricing";
+import { findTour, liveTour, plannerSelectionForTour } from "@/lib/tours";
 
 export const Route = createFileRoute("/tours/$slug")({
-  loader: ({ params }) => {
+  loader: async ({ params, context }) => {
     const tour = findTour(params.slug);
     if (!tour) throw notFound();
-    return { tour };
+    await context.queryClient.ensureQueryData(catalogQuery);
+    return { title: tour.title, summary: tour.summary };
   },
   head: ({ loaderData, params }) => {
     if (!loaderData) {
-      return {
-        meta: [
-          { title: "Tour | Besmora Tours Global USA" },
-          { name: "robots", content: "noindex" },
-        ],
-      };
+      return { meta: [{ title: "Tour | Besmora Tours Global USA" }, { name: "robots", content: "noindex" }] };
     }
-    const title = `${loaderData.tour.title} | Besmora Tours Global USA`;
-    const description = loaderData.tour.summary;
+    const title = `${loaderData.title} | Besmora Tours Global USA`;
     return {
       meta: [
         { title },
-        { name: "description", content: description },
+        { name: "description", content: loaderData.summary },
         { property: "og:title", content: title },
-        { property: "og:description", content: description },
+        { property: "og:description", content: loaderData.summary },
         { property: "og:type", content: "product" },
         { property: "og:url", content: `/tours/${params.slug}` },
         { name: "twitter:card", content: "summary_large_image" },
@@ -53,20 +44,18 @@ const primaryBtn =
   "inline-flex w-full items-center justify-center rounded-lg bg-gold-bar px-4 py-3.5 text-center text-base font-bold tracking-wide text-navy shadow-card transition-transform hover:scale-[1.01] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy active:scale-[0.99] sm:text-lg";
 
 function BackLink() {
+  const { t } = useLang();
   return (
-    <Link
-      to="/"
-      className="inline-flex items-center gap-1.5 rounded-md border border-gold bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-accent"
-    >
-      <ArrowLeft className="size-4" /> Back to Trip Designer
+    <Link to="/" className="inline-flex items-center gap-1.5 rounded-md border border-gold bg-card px-3 py-2 text-sm font-medium transition-colors hover:bg-accent">
+      <ArrowLeft className="size-4 rtl:-scale-x-100" /> {t.back}
     </Link>
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
-      <TopBar t={DICTS.en} />
+      <TopBar />
       {children}
     </div>
   );
@@ -76,8 +65,7 @@ function TourNotFound() {
   return (
     <Shell>
       <main className="mx-auto max-w-3xl px-3 py-10 text-center sm:px-6">
-        <h1 className="font-display text-2xl font-bold">Tour not found</h1>
-        <p className="mt-2 mb-5 text-muted-foreground">We couldn't find that tour.</p>
+        <h1 className="mb-5 font-display text-2xl font-bold">Tour not found</h1>
         <BackLink />
       </main>
     </Shell>
@@ -105,32 +93,27 @@ function TourError({ reset }: ErrorComponentProps) {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="overflow-hidden rounded-xl border border-gold bg-card shadow-card">
-      <h2 className="bg-gold-bar px-3 py-2 text-[15px] font-medium tracking-wide text-navy uppercase sm:px-4 sm:text-lg">
-        {title}
-      </h2>
+      <h2 className="bg-gold-bar px-3 py-2 text-[15px] font-medium tracking-wide text-navy uppercase sm:px-4 sm:text-lg">{title}</h2>
       <div className="p-3 sm:p-5">{children}</div>
     </section>
   );
 }
 
 function TourPage() {
-  const { tour } = Route.useLoaderData();
+  const { slug } = Route.useParams();
+  const { t, lang } = useLang();
+  const { data: catalog } = useSuspenseQuery(catalogQuery);
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [playing, togglePlaying] = useAutoplay();
+  const base = findTour(slug);
+  if (!base) return <TourNotFound />;
+  const tour = liveTour(base, catalog);
   const inPlanner = plannerSelectionForTour(tour.slug) !== null;
-  const TransportIcon = tour.transport === "Private Overland" ? Car : Plane;
-
-  const bookButton = inPlanner ? (
-    <Link to="/" search={{ tour: tour.slug }} className={primaryBtn}>
-      BOOK THIS TOUR / REQUEST CUSTOM QUOTE
-    </Link>
-  ) : (
-    <button type="button" onClick={() => setInquiryOpen(true)} className={primaryBtn}>
-      BOOK THIS TOUR / REQUEST CUSTOM QUOTE
-    </button>
-  );
+  const TransportIcon = tour.transportKey === "trOverland" ? Car : tour.transportKey === "trCruise" ? Ship : Plane;
+  const price = (n: number | null) => (n === null ? t.onRequest : formatUsd(n));
 
   return (
     <Shell>
@@ -138,92 +121,120 @@ function TourPage() {
         <BackLink />
 
         <header className="relative mt-3 overflow-hidden rounded-2xl border border-gold shadow-card">
-          <img
-            src={TOUR_PHOTO_URL[tour.photo]}
-            alt={tour.photoAlt}
-            fetchPriority="high"
-            className="h-64 w-full object-cover sm:h-80"
-          />
+          <Gallery images={tour.gallery} alt={tour.photoAlt} playing={playing} eager className="h-64 sm:h-80" />
           <div className="absolute inset-0 bg-linear-to-t from-navy via-navy/60 to-navy/10" />
+          <button
+            type="button"
+            onClick={togglePlaying}
+            aria-label={playing ? t.pause : t.play}
+            className="absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full bg-navy/70 text-cream"
+          >
+            {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+          </button>
           <div className="absolute inset-x-0 bottom-0 p-4 text-cream sm:p-6">
-            <p className="text-xs font-medium tracking-widest text-gold-soft uppercase">
-              {tour.group}
-            </p>
-            <h1 className="mt-1 font-display text-2xl leading-tight font-bold sm:text-4xl">
-              {tour.title}
-            </h1>
-            <p className="mt-0.5 text-sm text-cream/90 sm:text-base">({tour.subtitle})</p>
+            <h1 className="font-display text-2xl leading-tight font-bold sm:text-4xl">{t[tour.titleKey]}</h1>
             <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold sm:text-sm">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-cream px-3 py-1 text-navy">
-                <Clock className="size-3.5" /> {tour.duration}
+                <Clock className="size-3.5" /> {t[tour.durationKey]}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-gold px-3 py-1 text-navy">
-                <TransportIcon className="size-3.5" /> {tour.transport}
+                <TransportIcon className="size-3.5" /> {t[tour.transportKey]}
               </span>
             </div>
           </div>
         </header>
 
         <div className="mt-4 space-y-3 sm:space-y-4">
-          <Section title="Tour Overview">
-            <div className="space-y-3 text-[15px] leading-relaxed">
-              {tour.overview.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
-            </div>
-            <p className="mt-3 flex items-start gap-1.5 text-sm font-medium">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-gold-deep" />
-              {tour.places.join(" · ")}
-            </p>
-          </Section>
-
-          <Section title="Day-by-Day Itinerary">
-            <ol className="space-y-4">
-              {tour.itinerary.map((s) => (
-                <li key={s.label + s.title} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3">
-                  <span className="self-start rounded-md bg-navy px-2 py-1 text-center text-xs font-bold text-gold-soft">
-                    {s.label}
-                  </span>
-                  <div className="min-w-0 border-s-2 border-gold ps-3">
-                    <h3 className="font-display text-base font-bold">{s.title}</h3>
-                    <p className="mt-0.5 text-sm text-muted-foreground">{s.text}</p>
+          {tour.rates && (
+            <Section title={t.prices}>
+              <dl className="grid grid-cols-3 gap-2 text-center">
+                {(
+                  [
+                    [t.adult, t.ageAdult, tour.rates.adult],
+                    [t.child, t.ageChild, tour.rates.child],
+                    [t.infant, t.ageInfant, tour.rates.infant],
+                  ] as const
+                ).map(([label, age, n]) => (
+                  <div key={label} className="rounded-md border border-gold bg-cream px-1 py-2">
+                    <dt className="text-xs font-medium">
+                      {label} <span className="block text-muted-foreground">({age})</span>
+                    </dt>
+                    <dd className="mt-1 font-display text-lg font-bold">{price(n)}</dd>
                   </div>
-                </li>
-              ))}
-            </ol>
-          </Section>
+                ))}
+              </dl>
+            </Section>
+          )}
 
-          <Section title="What's Included / Excluded">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <h3 className="mb-2 font-display font-bold">Included</h3>
-                <ul className="space-y-1.5 text-sm">
-                  {tour.included.map((i) => (
-                    <li key={i} className="flex gap-2">
-                      <Check className="mt-0.5 size-4 shrink-0 text-gold-deep" strokeWidth={3} />
-                      <span>{i}</span>
-                    </li>
-                  ))}
-                </ul>
+          {lang !== "en" && <p className="text-center text-xs text-muted-foreground">{t.englishOnly}</p>}
+
+          <div dir="ltr" lang="en" className="space-y-3 sm:space-y-4">
+            <Section title={t.overview}>
+              <div className="space-y-3 text-[15px] leading-relaxed">
+                {tour.overview.map((p) => (
+                  <p key={p}>{p}</p>
+                ))}
               </div>
-              <div>
-                <h3 className="mb-2 font-display font-bold">Excluded</h3>
-                <ul className="space-y-1.5 text-sm">
-                  {tour.excluded.map((i) => (
-                    <li key={i} className="flex gap-2">
-                      <X className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={3} />
-                      <span>{i}</span>
-                    </li>
-                  ))}
-                </ul>
+              <p className="mt-3 flex items-start gap-1.5 text-sm font-medium">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-gold-deep" />
+                {tour.places.join(" · ")}
+              </p>
+            </Section>
+
+            <Section title={t.itinerary}>
+              <ol className="space-y-4">
+                {tour.itinerary.map((s, i) => (
+                  <li key={i} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3">
+                    <span className="self-start rounded-md bg-navy px-2 py-1 text-center text-xs font-bold text-gold-soft">{s.label}</span>
+                    <div className="min-w-0 border-l-2 border-gold pl-3">
+                      <h3 className="font-display text-base font-bold">{s.title}</h3>
+                      <p className="mt-0.5 text-sm text-muted-foreground">{s.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </Section>
+
+            <Section title={t.inclExcl}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <h3 className="mb-2 font-display font-bold">{t.included}</h3>
+                  <ul className="space-y-1.5 text-sm">
+                    {tour.included.map((i) => (
+                      <li key={i} className="flex gap-2">
+                        <Check className="mt-0.5 size-4 shrink-0 text-gold-deep" strokeWidth={3} />
+                        <span>{i}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="mb-2 font-display font-bold">{t.excluded}</h3>
+                  <ul className="space-y-1.5 text-sm">
+                    {tour.excluded.map((i) => (
+                      <li key={i} className="flex gap-2">
+                        <X className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={3} />
+                        <span>{i}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-            </div>
-          </Section>
+            </Section>
+          </div>
         </div>
 
         <div className="mt-4 text-center">
-          {bookButton}
-          <p className="mt-2 text-xs font-medium sm:text-sm">{DICTS.en.swift}</p>
+          {inPlanner ? (
+            <Link to="/" search={{ tour: tour.slug }} className={primaryBtn}>
+              {t.bookTour}
+            </Link>
+          ) : (
+            <button type="button" onClick={() => setInquiryOpen(true)} className={primaryBtn}>
+              {t.bookTour}
+            </button>
+          )}
+          <p className="mt-2 text-xs font-medium sm:text-sm">{t.payNote}</p>
           <div className="mt-4">
             <BackLink />
           </div>
@@ -234,17 +245,10 @@ function TourPage() {
         <QuoteDialog
           open={inquiryOpen}
           onOpenChange={setInquiryOpen}
-          t={DICTS.en}
-          summary={{ dates: "", guests: "", destinations: tour.places, preferences: [] }}
-          payload={{
-            destination: tour.title,
-            addons: [],
-            travelDate: null,
-            adults: 1,
-            children: 0,
-            chatDetails: EMPTY_CHAT_DETAILS,
-            language: "en",
-          }}
+          tours={[tour]}
+          travelDate={null}
+          guests={{ adults: 2, children: 0, infants: 0 }}
+          askGuests
         />
       )}
     </Shell>

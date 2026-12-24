@@ -1,14 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-  CircleHelp,
-  Facebook,
-  Globe,
-  Instagram,
-  Menu,
-  ShoppingCart,
-  Youtube,
-  Check,
-} from "lucide-react";
+import { CircleHelp, Facebook, Globe, Instagram, Menu, ShoppingCart, Youtube, Check } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   DropdownMenu,
@@ -18,7 +9,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LANGS, type Dict, type Lang } from "@/lib/i18n";
+import { useLang } from "@/components/LangProvider";
+import { LANGS } from "@/lib/i18n";
 import { TOURS } from "@/lib/tours";
 
 function XIcon() {
@@ -35,37 +27,19 @@ const iconBtn =
 const SOCIALS = [
   { label: "Facebook", href: "https://www.facebook.com/", icon: <Facebook className="size-5" /> },
   { label: "X", href: "https://x.com/", icon: <XIcon /> },
-  {
-    label: "Instagram",
-    href: "https://www.instagram.com/",
-    icon: <Instagram className="size-5" />,
-  },
+  { label: "Instagram", href: "https://www.instagram.com/", icon: <Instagram className="size-5" /> },
   { label: "YouTube", href: "https://www.youtube.com/", icon: <Youtube className="size-5" /> },
 ];
 
-interface Props {
-  t: Dict;
-  /** Language switcher; left out on pages that are not translated. */
-  lang?: Lang;
-  onLang?: (l: Lang) => void;
-  /** Cart of trip selections; left out on pages without a planner. */
-  cartItems?: string[];
-}
-
-export function TopBar({ t, lang, onLang, cartItems }: Props) {
+/** cartItems: the trip selections; left out on pages without a planner. */
+export function TopBar({ cartItems }: { cartItems?: string[] }) {
+  const { t, lang, setLang } = useLang();
   return (
     <header className="bg-navy text-cream">
       <div className="mx-auto flex max-w-3xl items-center justify-between px-3 py-1.5" dir="ltr">
         <nav aria-label="Social media" className="flex items-center gap-0.5">
           {SOCIALS.map((s) => (
-            <a
-              key={s.label}
-              href={s.href}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={s.label}
-              className={iconBtn}
-            >
+            <a key={s.label} href={s.href} target="_blank" rel="noreferrer" aria-label={s.label} className={iconBtn}>
               {s.icon}
             </a>
           ))}
@@ -108,35 +82,29 @@ export function TopBar({ t, lang, onLang, cartItems }: Props) {
             <PopoverContent align="end" className="w-64 text-sm">
               <p className="mb-2 font-display font-bold">{t.helpTitle}</p>
               <ol className="list-decimal space-y-1 ps-4">
-                {t.helpBody.map((h) => (
+                {[t.help1, t.help2, t.help3, t.help4].map((h) => (
                   <li key={h}>{h}</li>
                 ))}
               </ol>
-              <p className="mt-3 text-xs text-muted-foreground">{t.swift}</p>
+              <p className="mt-3 text-xs text-muted-foreground">{t.payNote}</p>
             </PopoverContent>
           </Popover>
-          {lang && onLang && (
-            <DropdownMenu>
-              <DropdownMenuTrigger className={iconBtn} aria-label={t.language}>
-                <Globe className="size-5" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{t.language}</DropdownMenuLabel>
-                {LANGS.map((l) => (
-                  <DropdownMenuItem
-                    key={l.id}
-                    onSelect={() => onLang(l.id)}
-                    className="justify-between gap-6"
-                  >
-                    {l.label}
-                    {l.id === lang && <Check className="size-4" />}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
           <DropdownMenu>
-            <DropdownMenuTrigger className={iconBtn} aria-label={t.toursMenu}>
+            <DropdownMenuTrigger className={iconBtn} aria-label={t.language}>
+              <Globe className="size-5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>{t.language}</DropdownMenuLabel>
+              {LANGS.map((l) => (
+                <DropdownMenuItem key={l.id} onSelect={() => setLang(l.id)} className="justify-between gap-6">
+                  {l.label}
+                  {l.id === lang && <Check className="size-4" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger className={iconBtn} aria-label={t.menu}>
               <Menu className="size-5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
@@ -144,11 +112,11 @@ export function TopBar({ t, lang, onLang, cartItems }: Props) {
                 <Link to="/">{t.tripDesigner}</Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>{t.toursMenu}</DropdownMenuLabel>
+              <DropdownMenuLabel>{t.tours}</DropdownMenuLabel>
               {TOURS.map((tour) => (
                 <DropdownMenuItem key={tour.slug} asChild>
                   <Link to="/tours/$slug" params={{ slug: tour.slug }}>
-                    {tour.title}
+                    {t[tour.titleKey]}
                   </Link>
                 </DropdownMenuItem>
               ))}
